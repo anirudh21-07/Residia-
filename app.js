@@ -1,3 +1,40 @@
+const dns = require('dns').promises;
+const tls = require('tls');
+
+async function testAtlasConnection() {
+    try {
+        const records = await dns.resolveSrv(
+            '_mongodb._tcp.cluster0.xqo4cjz.mongodb.net'
+        );
+
+        console.log('ATLAS DNS:', records);
+
+        const host = records[0].name;
+        const port = records[0].port;
+
+        const socket = tls.connect({
+            host,
+            port,
+            servername: host,
+            rejectUnauthorized: true
+        }, () => {
+            console.log('ATLAS TLS SUCCESS:', socket.getProtocol());
+            socket.end();
+        });
+
+        socket.on('error', (err) => {
+            console.log('ATLAS TLS FAILED:', err.code, err.message);
+        });
+
+    } catch (err) {
+        console.log('ATLAS DNS FAILED:', err.message);
+    }
+}
+
+testAtlasConnection();
+
+
+
 if(process.env.NODE_ENV != 'production') {
 require('dotenv').config();
 }
@@ -46,7 +83,7 @@ const store=MongoStore.create({
     touchAfter:24*3600,
 });
 
-store.on("error", ()=> {
+store.on("error", (err)=> {
     console.log("error in store",err);
 })
 
